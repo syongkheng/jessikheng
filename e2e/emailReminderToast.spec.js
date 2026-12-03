@@ -112,7 +112,7 @@ for (const [language, ac] of [['en', 'AC-1'], ['zh', 'AC-2']]) {
       await expect(toasts(page), 'toast must wait for the API reply').toHaveCount(0)
       release()
       await expectReminder(page, { language, ...form })
-      await page.screenshot({ path: testInfo.outputPath(`${ac}.png`) })
+      await page.screenshot({ path: testInfo.outputPath(`${ac}.png`), animations: 'disabled' })
     })
   }
 }
@@ -124,7 +124,7 @@ for (const [label, respond] of [
   ['HTTP 200 with body status Error', (route) => route.fulfill(json(200, '{"status":"Error"}'))],
   ['HTTP 200 with a non-JSON body', (route) => route.fulfill(json(200, 'oops'))],
 ]) {
-  test(`AC-3: only the submit error toast appears when the ${label}`, async ({ page }) => {
+  test(`AC-3: only the submit error toast appears when the ${label}`, async ({ page }, testInfo) => {
     const submissions = await stubApi(page, respond)
     const { t, dialog, submit } = await submitForm(page, { attending: true })
     await expect(toasts(page)).toHaveText([t.submitError])
@@ -133,10 +133,11 @@ for (const [label, respond] of [
     await expect(page.getByText(REMINDER.en)).toHaveCount(0)
     await expect(dialog.getByText(t.successHeading)).toHaveCount(0)
     expect(submissions).toHaveLength(1)
+    await page.screenshot({ path: testInfo.outputPath('AC-3.png'), animations: 'disabled' })
   })
 }
 
-test('AC-4: the close button dismisses the reminder and the success screen stays open', async ({ page }) => {
+test('AC-4: the close button dismisses the reminder and the success screen stays open', async ({ page }, testInfo) => {
   await stubApi(page, (route) => route.fulfill(OK))
   const { t, dialog } = await submitForm(page, { attending: true })
   await expect(toasts(page)).toHaveText(REMINDER.en)
@@ -144,9 +145,10 @@ test('AC-4: the close button dismisses the reminder and the success screen stays
   // Well inside the 6 seconds, so it is the button that closed it.
   await expect(toasts(page)).toHaveCount(0, { timeout: 2000 })
   await expect(dialog.getByText(t.successHeading)).toBeVisible()
+  await page.screenshot({ path: testInfo.outputPath('AC-4-closed.png'), animations: 'disabled' })
 })
 
-test('AC-4: the reminder closes by itself after 6 seconds and the success screen stays open', async ({ page }) => {
+test('AC-4: the reminder closes by itself after 6 seconds and the success screen stays open', async ({ page }, testInfo) => {
   await page.clock.install()
   await stubApi(page, (route) => route.fulfill(OK))
   const { t, dialog, submit } = await goToLastStep(page, { attending: false })
@@ -161,4 +163,5 @@ test('AC-4: the reminder closes by itself after 6 seconds and the success screen
   await page.clock.runFor(1500) // the rest of the 6 seconds and the exit transition
   await expect(toasts(page)).toHaveCount(0)
   await expect(dialog.getByText(t.successHeading)).toBeVisible()
+  await page.screenshot({ path: testInfo.outputPath('AC-4-timeout.png') })
 })
