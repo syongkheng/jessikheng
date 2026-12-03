@@ -579,6 +579,7 @@ function RSVPModal({ open, onClose, onViewStatus }) {
       if (response.ok && body?.status === "Ok") {
         setSubmitted(true);
         setSubmittedPin(body?.data?.pin ?? null);
+        setInfoMessage(t("rsvp.emailReminderToast"));
       } else {
         setSubmitError(t("rsvp.submitError"));
       }

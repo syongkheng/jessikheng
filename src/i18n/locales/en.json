@@ -106,6 +106,7 @@
     "submitting": "Sending…",
     "successHeading": "Thank You!",
     "successMessage": "Thank you, {{name}}! Your RSVP has been recorded. You should receive an email with your response shortly, do reach out if you did not receive the email.",
+    "emailReminderToast": "If you do not receive our email within 24 hours, please contact us at jessikheng@gmail.com.",
     "resubmit": "Submit another response",
     "submitError": "Something went wrong sending your RSVP. Please try again.",
     "privacyNotice": "The information you provide is used only to contact you about wedding attendance, and will be permanently deleted after the event.",
