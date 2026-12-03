@@ -106,6 +106,7 @@
     "submitting": "提交中…",
     "successHeading": "谢谢您！",
     "successMessage": "谢谢你，{{name}}！我们已收到您的回复。",
+    "emailReminderToast": "如果您在24小时内未收到我们的电子邮件，请发邮件至 jessikheng@gmail.com 与我们联系。",
     "resubmit": "再次提交",
     "submitError": "提交回复时发生错误，请稍后再试。",
     "privacyNotice": "您提供的信息仅用于就婚礼出席事宜与您联系，并将在婚礼结束后永久删除。",
