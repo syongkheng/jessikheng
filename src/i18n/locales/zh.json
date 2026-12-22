@@ -32,8 +32,10 @@
     ]
   },
   "venue": {
-    "heading": "婚宴地点",
-    "openInMapsLabel": "在谷歌地图中打开婚宴地点"
+    "heading": "地点与时间",
+    "openInMapsLabel": "在谷歌地图中打开婚宴地点",
+    "cocktailTime": "鸡尾酒会将于中午12点开始。",
+    "lunchTime": "午宴将于下午12点30分开始。"
   },
   "countdown": {
     "heading": "倒数计时",
@@ -71,7 +73,8 @@
   "rsvp": {
     "heading": "回复邀请",
     "rsvpButtonLabel": "立即回复",
-    "dateTimeLabel": "2027年3月28日, 12点30分",
+    "cocktailSchedule": "鸡尾酒会 中午12点",
+    "lunchSchedule": "午宴 12点30分",
     "deadlineLabel": "敬请于{{date}}前回复",
     "stepIndicator": "第 {{current}} 步，共 {{total}} 步",
     "stepLookup": "电子邮箱",

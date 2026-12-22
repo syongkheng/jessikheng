@@ -32,8 +32,10 @@
     ]
   },
   "venue": {
-    "heading": "Venue",
-    "openInMapsLabel": "Open venue location in Google Maps"
+    "heading": "Where & When",
+    "openInMapsLabel": "Open venue location in Google Maps",
+    "cocktailTime": "Cocktail will commence at 12pm.",
+    "lunchTime": "Lunch reception will commence at 12.30pm."
   },
   "countdown": {
     "heading": "Counting Down",
@@ -71,7 +73,8 @@
   "rsvp": {
     "heading": "RSVP",
     "rsvpButtonLabel": "RSVP Now",
-    "dateTimeLabel": "28 March 2027, 12:30 PM",
+    "cocktailSchedule": "Cocktail 12pm",
+    "lunchSchedule": "Lunch 12.30pm",
     "deadlineLabel": "Kindly respond by {{date}}",
     "stepIndicator": "Step {{current}} of {{total}}",
     "stepLookup": "Email",

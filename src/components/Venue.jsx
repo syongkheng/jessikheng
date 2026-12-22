@@ -71,6 +71,12 @@ const useStyles = makeStyles((theme) => ({
     width: 260,
     paddingTop: theme.spacing(2),
   },
+  schedule: {
+    marginTop: theme.spacing(2),
+    color: theme.palette.text.secondary,
+    textAlign: "center",
+    fontSize: "0.85rem",
+  },
   // Landscape photos at native ratio, full-bleed, read as short cramped
   // strips next to the site's portrait photos — not because the crop is
   // wrong, but because full-bleed reads as "this is meant to be tall" and a
@@ -113,9 +119,14 @@ function Venue() {
               <VenueMap />
             </Box>
           </Box>
+          <Box className={classes.schedule}>
+            {t("venue.cocktailTime")}
+            <br></br>
+            {t("venue.lunchTime")}
+          </Box>
         </Box>
       </Box>
-      <br/>
+      <br />
       {/* {backviewPhoto && (
         <Box className={classes.photoMat}>
           <LazyImage

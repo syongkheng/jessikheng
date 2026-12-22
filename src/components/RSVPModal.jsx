@@ -102,7 +102,6 @@ const useStyles = makeStyles((theme) => ({
   languageRow: {
     display: "flex",
     justifyContent: "flex-end",
-    marginBottom: theme.spacing(1),
   },
   // Floral decor flanks the RSVP heading; the heading grows to fill the
   // middle so "RSVP" stays visually centered.
@@ -110,7 +109,6 @@ const useStyles = makeStyles((theme) => ({
     display: "flex",
     alignItems: "center",
     gap: theme.spacing(1),
-    marginBottom: theme.spacing(1),
   },
   headingSprig: {
     width: 28,
@@ -134,21 +132,32 @@ const useStyles = makeStyles((theme) => ({
     textAlign: "center",
     color: theme.palette.text.secondary,
   },
-  deadlineDate: {
-    display: "block",
+  headerDivider: {
+    width: "60%",
+    margin: theme.spacing(1, "auto"),
+  },
+  eventDate: {
     textAlign: "center",
-    marginBottom: theme.spacing(2),
     color: theme.palette.text.secondary,
     fontWeight: 600,
+  },
+  schedule: {
+    display: "flex",
+    justifyContent: "center",
+    gap: theme.spacing(1.5),
+    color: theme.palette.text.secondary,
   },
   // Gives the user a bounded, always-visible sense of how many steps
   // remain — this is the direct fix for "just when I thought I was done,
   // more fields appeared": progressing is now an explicit Next click, not
   // a passive reveal, and the total is always known upfront.
   stepper: {
-    marginBottom: theme.spacing(3),
+    marginBottom: theme.spacing(2),
     padding: 0,
     backgroundColor: "transparent",
+    "& .MuiStepLabel-label.MuiStepLabel-alternativeLabel": {
+      marginTop: theme.spacing(0.5),
+    },
     "& .MuiStepIcon-root.Mui-active": {
       color: "#A52A2A",
     },
@@ -681,15 +690,24 @@ function RSVPModal({ open, onClose, onViewStatus }) {
           </Box>
         ) : (
           <>
-            <Typography variant="body2" className={classes.subheading}>
-              {t("hero.venueName")}
-            </Typography>
             <Typography variant="body1" className={classes.subheading}>
               {t("hero.restaurantName")}
             </Typography>
-            <Typography variant="body1" className={classes.deadlineDate}>
-              {t("rsvp.dateTimeLabel")}
+            <Typography variant="body2" className={classes.subheading}>
+              {t("hero.venueName")}
             </Typography>
+            <Divider className={classes.headerDivider} />
+            <Typography variant="body1" className={classes.eventDate}>
+              {t("hero.dateLabel")}
+            </Typography>
+            <Box className={classes.schedule}>
+              <Typography variant="body2">
+                {t("rsvp.cocktailSchedule")}
+              </Typography>
+              <Divider orientation="vertical" flexItem />
+              <Typography variant="body2">{t("rsvp.lunchSchedule")}</Typography>
+            </Box>
+            <Divider className={classes.headerDivider} />
             <Stepper
               activeStep={currentStep}
               alternativeLabel
@@ -737,7 +755,9 @@ function RSVPModal({ open, onClose, onViewStatus }) {
                   />
 
                   {existingFound && (
-                    <Alert severity="info">{t("rsvp.existingFoundNotice")}</Alert>
+                    <Alert severity="info">
+                      {t("rsvp.existingFoundNotice")}
+                    </Alert>
                   )}
 
                   <Typography variant="caption" className={classes.privacyNote}>
@@ -867,7 +887,9 @@ function RSVPModal({ open, onClose, onViewStatus }) {
                         { length: form.additionalGuestCount },
                         (_, index) => (
                           <Box key={index} className={classes.guestFields}>
-                            {index > 0 && <Divider className={classes.divider} />}
+                            {index > 0 && (
+                              <Divider className={classes.divider} />
+                            )}
                             <Typography
                               variant="overline"
                               className={classes.sectionLabel}
