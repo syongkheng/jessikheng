@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { makeStyles } from "@mui/styles";
-import { Box, IconButton, Typography } from "@mui/material";
+import { Box, IconButton, Typography, useMediaQuery } from "@mui/material";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
+import PauseIcon from "@mui/icons-material/Pause";
+import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import { useTranslation } from "react-i18next";
 import { timelineMoments } from "../data/timelineMoments.js";
 
@@ -36,9 +38,6 @@ const useStyles = makeStyles((theme) => ({
     "&:hover": {
       opacity: 0.85,
       backgroundColor: "transparent",
-    },
-    "&.Mui-disabled": {
-      opacity: 0.12,
     },
   },
   navArrowLeft: {
@@ -146,6 +145,9 @@ const useStyles = makeStyles((theme) => ({
     backgroundColor: theme.palette.background.paper,
     opacity: 0,
     transition: "opacity 0.8s ease",
+    "@media (prefers-reduced-motion: reduce)": {
+      transition: "none",
+    },
   },
   slideFrameActive: {
     opacity: 1,
@@ -157,27 +159,75 @@ const useStyles = makeStyles((theme) => ({
     objectFit: "cover",
     borderRadius: theme.shape.borderRadius * 1.5,
   },
+  // Invisible halves of the photo: left goes back, right goes forward. Only
+  // the keyboard focus ring is drawn, inset so the stage doesn't clip it.
+  tapZone: {
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+    width: "50%",
+    padding: 0,
+    border: "none",
+    borderRadius: theme.shape.borderRadius * 2,
+    background: "transparent",
+    cursor: "pointer",
+    touchAction: "manipulation",
+    userSelect: "none",
+    WebkitTapHighlightColor: "transparent",
+    "&:focus-visible": {
+      outline: `2px solid ${theme.palette.secondary.dark}`,
+      outlineOffset: -4,
+    },
+  },
+  tapZoneLeft: {
+    left: 0,
+  },
+  tapZoneRight: {
+    right: 0,
+  },
+  playbackRow: {
+    display: "flex",
+    justifyContent: "center",
+  },
+  playbackButton: {
+    width: 44,
+    height: 44,
+  },
+  playbackIcon: {
+    color: theme.palette.secondary.dark,
+  },
+  // Every caption sits in the same grid cell, so the box is always as tall as
+  // the longest one and the page below doesn't jump as the slides change.
   captionBox: {
     // marginTop: theme.spacing(1.5),
     position: "relative",
     zIndex: 1,
-    display: "flex",
-    justifyContent: "center",
+    display: "grid",
+    justifyItems: "center",
   },
   caption: {
+    gridArea: "1 / 1",
     marginTop: theme.spacing(1.5),
     textAlign: "center",
     color: theme.palette.text.secondary,
     fontStyle: "italic",
     width: "90%",
-    alignSelf: "center",
+    alignSelf: "start",
+  },
+  captionHidden: {
+    visibility: "hidden",
   },
 }));
 
-// The timeline row IS the carousel's navigation — clicking a year (or
-// swiping the stage, or the prev/next arrows) all just move `index`, and
-// the stage below follows it to that moment's photo.
+// The timeline row IS the carousel's navigation — clicking a year, tapping or
+// swiping the stage, the prev/next arrows and auto-advance all just move
+// `index` (looping at both ends), and the stage below follows it to that
+// moment's photo.
 const SWIPE_THRESHOLD = 40;
+const AUTO_ADVANCE_MS = 10000;
+
+const wrapIndex = (i) =>
+  (i + timelineMoments.length) % timelineMoments.length;
 
 // Element-width breakpoints (not viewport media queries) — on desktop this
 // renders inside PhoneFrame's fixed phone-sized mockup, which stays much
@@ -197,6 +247,18 @@ function TimelineCarousel() {
   const touchStartX = useRef(null);
   const buttonRefs = useRef([]);
   const viewportRef = useRef(null);
+  const stageRef = useRef(null);
+  const [paused, setPaused] = useState(false);
+  const [touching, setTouching] = useState(false);
+  // Bumped to restart the wait when a choice leaves `index` where it was.
+  const [restarts, setRestarts] = useState(0);
+  const [inView, setInView] = useState(false);
+  const [tabHidden, setTabHidden] = useState(() => document.hidden);
+  const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)", {
+    noSsr: true,
+  });
+  const autoAdvancing =
+    !paused && !touching && !reducedMotion && inView && !tabHidden;
 
   useEffect(() => {
     const el = viewportRef.current;
@@ -217,24 +279,64 @@ function TimelineCarousel() {
   const itemWidthPercent = 100 / timelineMoments.length;
 
   const goTo = (i) => {
-    setIndex(Math.max(0, Math.min(timelineMoments.length - 1, i)));
+    setIndex(wrapIndex(i));
   };
 
-  // Keeps the active year in view when the index changes from a stage swipe
-  // (rather than a direct click on a year that's already visible).
+  // Any change of slide restarts the full wait, so a tap or swipe isn't
+  // followed by an early jump. A finger on the photo holds it, so a slide
+  // can't change in the middle of a swipe.
   useEffect(() => {
-    buttonRefs.current[index]?.scrollIntoView({
-      behavior: "smooth",
-      inline: "center",
-      block: "nearest",
+    if (!autoAdvancing) return;
+    const timer = setTimeout(
+      () => setIndex((prev) => wrapIndex(prev + 1)),
+      AUTO_ADVANCE_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [index, restarts, autoAdvancing]);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver((entries) => {
+      setInView(entries[entries.length - 1].isIntersecting);
     });
-  }, [index]);
+    observer.observe(stageRef.current);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const handleVisibilityChange = () => setTabHidden(document.hidden);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () =>
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+  }, []);
+
+  // Keeps the active year in view. Scrolls only the year row: scrollIntoView
+  // would also scroll the page, pulling a guest back here on every advance.
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    const view = viewport.getBoundingClientRect();
+    const button = buttonRefs.current[index].getBoundingClientRect();
+    viewport.scrollTo({
+      left:
+        viewport.scrollLeft +
+        (button.left + button.width / 2) -
+        (view.left + view.width / 2),
+      behavior: reducedMotion ? "auto" : "smooth",
+    });
+  }, [index, reducedMotion]);
 
   const handleTouchStart = (event) => {
     touchStartX.current = event.touches[0].clientX;
+    setTouching(true);
+  };
+
+  // The browser took the touch over (to scroll, say), so it isn't a swipe.
+  const handleTouchCancel = (event) => {
+    touchStartX.current = null;
+    setTouching(event.touches.length > 0);
   };
 
   const handleTouchEnd = (event) => {
+    setTouching(event.touches.length > 0);
     if (touchStartX.current === null) return;
     const deltaX = event.changedTouches[0].clientX - touchStartX.current;
     touchStartX.current = null;
@@ -253,7 +355,6 @@ function TimelineCarousel() {
           type="button"
           className={`${classes.navArrow} ${classes.navArrowLeft}`}
           onClick={() => goTo(index - 1)}
-          disabled={index === 0}
           aria-label={t("story.previousYear")}
         >
           <ChevronLeftIcon className={classes.navArrowIcon} />
@@ -273,7 +374,10 @@ function TimelineCarousel() {
                 className={classes.yearButton}
                 style={{ flexBasis: `${itemWidthPercent}%` }}
                 aria-current={i === index}
-                onClick={() => setIndex(i)}
+                onClick={() => {
+                  setIndex(i);
+                  setRestarts((prev) => prev + 1);
+                }}
               >
                 <Box
                   className={`${classes.dot} ${i === index ? classes.dotActive : ""}`}
@@ -293,7 +397,6 @@ function TimelineCarousel() {
           type="button"
           className={`${classes.navArrow} ${classes.navArrowRight}`}
           onClick={() => goTo(index + 1)}
-          disabled={index === timelineMoments.length - 1}
           aria-label={t("story.nextYear")}
         >
           <ChevronRightIcon className={classes.navArrowIcon} />
@@ -302,13 +405,16 @@ function TimelineCarousel() {
 
       <Box
         className={classes.stage}
+        ref={stageRef}
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
+        onTouchCancel={handleTouchCancel}
       >
         {timelineMoments.map((moment, i) => (
           <Box
             key={moment.year}
             className={`${classes.slideFrame} ${i === index ? classes.slideFrameActive : ""}`}
+            aria-hidden={i !== index}
           >
             <img
               src={moment.photo.src}
@@ -318,11 +424,50 @@ function TimelineCarousel() {
             />
           </Box>
         ))}
+        <button
+          type="button"
+          className={`${classes.tapZone} ${classes.tapZoneLeft}`}
+          onClick={() => goTo(index - 1)}
+          aria-label={t("gallery.previousPhotoLabel")}
+        />
+        <button
+          type="button"
+          className={`${classes.tapZone} ${classes.tapZoneRight}`}
+          onClick={() => goTo(index + 1)}
+          aria-label={t("gallery.nextPhotoLabel")}
+        />
       </Box>
+
+      {/* Nothing moves by itself under reduced motion, so nothing to pause. */}
+      {!reducedMotion && (
+        <Box className={classes.playbackRow}>
+          <IconButton
+            type="button"
+            className={classes.playbackButton}
+            onClick={() => setPaused((prev) => !prev)}
+            aria-label={t(
+              paused ? "story.playSlideshow" : "story.pauseSlideshow",
+            )}
+          >
+            {paused ? (
+              <PlayArrowIcon className={classes.playbackIcon} />
+            ) : (
+              <PauseIcon className={classes.playbackIcon} />
+            )}
+          </IconButton>
+        </Box>
+      )}
+
       <Box className={classes.captionBox}>
-        <Typography className={classes.caption}>
-          {t(timelineMoments[index].captionKey)}
-        </Typography>
+        {timelineMoments.map((moment, i) => (
+          <Typography
+            key={moment.year}
+            className={`${classes.caption} ${i === index ? "" : classes.captionHidden}`}
+            aria-hidden={i !== index}
+          >
+            {t(moment.captionKey)}
+          </Typography>
+        ))}
       </Box>
     </Box>
   );
