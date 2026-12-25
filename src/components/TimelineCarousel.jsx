@@ -249,12 +249,16 @@ function TimelineCarousel() {
   const viewportRef = useRef(null);
   const stageRef = useRef(null);
   const [paused, setPaused] = useState(false);
+  const [touching, setTouching] = useState(false);
+  // Bumped to restart the wait when a choice leaves `index` where it was.
+  const [restarts, setRestarts] = useState(0);
   const [inView, setInView] = useState(false);
   const [tabHidden, setTabHidden] = useState(() => document.hidden);
   const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)", {
     noSsr: true,
   });
-  const autoAdvancing = !paused && !reducedMotion && inView && !tabHidden;
+  const autoAdvancing =
+    !paused && !touching && !reducedMotion && inView && !tabHidden;
 
   useEffect(() => {
     const el = viewportRef.current;
@@ -278,8 +282,9 @@ function TimelineCarousel() {
     setIndex(wrapIndex(i));
   };
 
-  // Depending on `index` means any change restarts the full wait, so a tap or
-  // swipe isn't followed by an early jump.
+  // Any change of slide restarts the full wait, so a tap or swipe isn't
+  // followed by an early jump. A finger on the photo holds it, so a slide
+  // can't change in the middle of a swipe.
   useEffect(() => {
     if (!autoAdvancing) return;
     const timer = setTimeout(
@@ -287,7 +292,7 @@ function TimelineCarousel() {
       AUTO_ADVANCE_MS,
     );
     return () => clearTimeout(timer);
-  }, [index, autoAdvancing]);
+  }, [index, restarts, autoAdvancing]);
 
   useEffect(() => {
     const observer = new IntersectionObserver((entries) => {
@@ -308,18 +313,30 @@ function TimelineCarousel() {
   // would also scroll the page, pulling a guest back here on every advance.
   useEffect(() => {
     const viewport = viewportRef.current;
-    const button = buttonRefs.current[index];
+    const view = viewport.getBoundingClientRect();
+    const button = buttonRefs.current[index].getBoundingClientRect();
     viewport.scrollTo({
-      left: button.offsetLeft - (viewport.clientWidth - button.offsetWidth) / 2,
+      left:
+        viewport.scrollLeft +
+        (button.left + button.width / 2) -
+        (view.left + view.width / 2),
       behavior: reducedMotion ? "auto" : "smooth",
     });
   }, [index, reducedMotion]);
 
   const handleTouchStart = (event) => {
     touchStartX.current = event.touches[0].clientX;
+    setTouching(true);
+  };
+
+  // The browser took the touch over (to scroll, say), so it isn't a swipe.
+  const handleTouchCancel = (event) => {
+    touchStartX.current = null;
+    setTouching(event.touches.length > 0);
   };
 
   const handleTouchEnd = (event) => {
+    setTouching(event.touches.length > 0);
     if (touchStartX.current === null) return;
     const deltaX = event.changedTouches[0].clientX - touchStartX.current;
     touchStartX.current = null;
@@ -357,7 +374,10 @@ function TimelineCarousel() {
                 className={classes.yearButton}
                 style={{ flexBasis: `${itemWidthPercent}%` }}
                 aria-current={i === index}
-                onClick={() => setIndex(i)}
+                onClick={() => {
+                  setIndex(i);
+                  setRestarts((prev) => prev + 1);
+                }}
               >
                 <Box
                   className={`${classes.dot} ${i === index ? classes.dotActive : ""}`}
@@ -388,6 +408,7 @@ function TimelineCarousel() {
         ref={stageRef}
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
+        onTouchCancel={handleTouchCancel}
       >
         {timelineMoments.map((moment, i) => (
           <Box

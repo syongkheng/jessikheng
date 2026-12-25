@@ -88,17 +88,20 @@ const exposedPhotos = () =>
 const exposedCaptions = () =>
   [...container.querySelectorAll('p[aria-hidden="false"]')].map((p) => p.textContent)
 
-const touch = (element, type, list, clientX) =>
+// `touches` lists the fingers still down; `changedTouches` the one that moved.
+const touch = (element, type, clientX) =>
   run(() => {
     const event = new Event(type, { bubbles: true })
-    Object.defineProperty(event, list, { value: [{ clientX }] })
+    const fingers = [{ clientX }]
+    Object.defineProperty(event, 'touches', { value: type === 'touchstart' ? fingers : [] })
+    Object.defineProperty(event, 'changedTouches', { value: fingers })
     element.dispatchEvent(event)
   })
 // Starts on a tap zone, as a real swipe across the photo would.
 async function swipe(fromX, toX) {
   const zone = byLabel('gallery.nextPhotoLabel')
-  await touch(zone, 'touchstart', 'touches', fromX)
-  await touch(zone, 'touchend', 'changedTouches', toX)
+  await touch(zone, 'touchstart', fromX)
+  await touch(zone, 'touchend', toX)
 }
 
 const setTabHidden = (hidden) =>
@@ -196,6 +199,49 @@ describe('TimelineCarousel auto-advance', () => {
       expect(activeYear()).toBe(YEARS[(YEARS.indexOf(landsOn) + 1) % YEARS.length])
     })
   }
+
+  it('restarts the full 10 seconds after tapping the year already shown', async () => {
+    await renderCarousel()
+    await wait(9000)
+    await click(yearButton(FIRST))
+    await wait(9999)
+    expect(activeYear()).toBe(FIRST)
+    await wait(1)
+    expect(activeYear()).toBe(SECOND)
+  })
+
+  for (const [name, fromX, toX, landsOn] of [
+    ['a swipe to the next photo', 200, 100, SECOND],
+    ['a swipe to the previous photo', 100, 200, LAST],
+  ]) {
+    it(`holds while a finger is down, so ${name} moves only once`, async () => {
+      await renderCarousel()
+      const zone = byLabel('gallery.nextPhotoLabel')
+      await wait(9000)
+      await touch(zone, 'touchstart', fromX)
+      await wait(60000)
+      expect(activeYear()).toBe(FIRST)
+      await touch(zone, 'touchend', toX)
+      expect(activeYear()).toBe(landsOn)
+      await wait(9999)
+      expect(activeYear()).toBe(landsOn)
+      await wait(1)
+      expect(activeYear()).toBe(YEARS[(YEARS.indexOf(landsOn) + 1) % YEARS.length])
+    })
+  }
+
+  it('restarts the full 10 seconds when the browser cancels a touch', async () => {
+    await renderCarousel()
+    const zone = byLabel('gallery.nextPhotoLabel')
+    await wait(9000)
+    await touch(zone, 'touchstart', 200)
+    await wait(60000)
+    await touch(zone, 'touchcancel', 100)
+    await wait(9999)
+    expect(activeYear()).toBe(FIRST)
+    await wait(1)
+    expect(activeYear()).toBe(SECOND)
+  })
 
   for (const language of ['en', 'zh']) {
     it(`stops with the pause button and resumes with the play button (${language})`, async () => {
