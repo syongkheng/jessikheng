@@ -115,9 +115,21 @@ describe('RSVPModal 24-hour email reminder toast', () => {
       })
       expect(toastTexts()).toEqual([`${t('rsvp.submitError')}${line}`])
       await wait(10_000)
+      await click(document.body) // a tap outside
+      await wait(1000)
       expect(toasts()).toHaveLength(1)
+      await click(toasts()[0].querySelector('button'))
+      await wait(1000)
+      expect(toasts()).toEqual([])
     })
   }
+
+  it('still closes a toast without a reference on a tap outside', async () => {
+    await submitRsvp({ submitReply: reply(400, '{}') })
+    await click(document.body)
+    await wait(1000)
+    expect(toasts()).toEqual([])
+  })
 
   it('shows no reference for a 4xx', async () => {
     const t = await submitRsvp({

@@ -360,9 +360,11 @@ function RsvpStatusPage({ prefillQuery, onBack }) {
 
       <Snackbar
         open={Boolean(searchError)}
-        // with a reference to copy, it stays until closed
+        // with a reference to copy, it stays until closed: no timer, and a tap outside doesn't count
         autoHideDuration={searchReference ? null : 6000}
-        onClose={() => setSearchError("")}
+        onClose={(_, reason) => {
+          if (reason !== "clickaway" || !searchReference) setSearchError("");
+        }}
         anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
       >
         <Alert severity="error" variant="filled" onClose={() => setSearchError("")}>

@@ -1007,9 +1007,11 @@ function RSVPModal({ open, onClose, onViewStatus }) {
 
       <Snackbar
         open={Boolean(submitError)}
-        // with a reference to copy, it stays until closed
+        // with a reference to copy, it stays until closed: no timer, and a tap outside doesn't count
         autoHideDuration={submitReference ? null : 6000}
-        onClose={() => setSubmitError("")}
+        onClose={(_, reason) => {
+          if (reason !== "clickaway" || !submitReference) setSubmitError("");
+        }}
         anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
       >
         <Alert
