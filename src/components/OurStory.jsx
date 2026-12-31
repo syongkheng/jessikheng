@@ -2,8 +2,6 @@ import { makeStyles } from "@mui/styles";
 import { Box, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import FloralSprig from "./decor/FloralSprig.jsx";
-import { photos } from "../data/photos.js";
-import LazyImage from "./LazyImage.jsx";
 import TimelineCarousel from "./TimelineCarousel.jsx";
 
 const useStyles = makeStyles((theme) => ({
@@ -47,7 +45,6 @@ const useStyles = makeStyles((theme) => ({
 function OurStory() {
   const classes = useStyles();
   const { t } = useTranslation();
-  const backviewPhoto = photos[3];
 
   return (
     <div>

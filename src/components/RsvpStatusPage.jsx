@@ -7,7 +7,7 @@ import FloralSprig from "./decor/FloralSprig.jsx";
 import LazyImage from "./LazyImage.jsx";
 import LanguageSwitcher from "./LanguageSwitcher.jsx";
 import { photos } from "../data/photos.js";
-import { RSVP_STATUS_ENDPOINT } from "../utils/rsvpApi.js";
+import { RSVP_STATUS_ENDPOINT, errorReference } from "../utils/rsvpApi.js";
 import { looksLikePin, normalizePin } from "../utils/reservationId.js";
 import { formatDate } from "../utils/formatDate.js";
 
@@ -193,6 +193,7 @@ function RsvpStatusPage({ prefillQuery, onBack }) {
   const [searched, setSearched] = useState(false);
   const [matches, setMatches] = useState([]);
   const [searchError, setSearchError] = useState("");
+  const [searchReference, setSearchReference] = useState("");
   const rsvpPhoto = photos[0];
 
   const runSearch = async (rawName, rawPin) => {
@@ -202,6 +203,7 @@ function RsvpStatusPage({ prefillQuery, onBack }) {
 
     setSearching(true);
     setSearchError("");
+    setSearchReference("");
 
     try {
       const url = `${RSVP_STATUS_ENDPOINT}?name=${encodeURIComponent(trimmedName)}&pin=${normalizedPin}`;
@@ -211,6 +213,7 @@ function RsvpStatusPage({ prefillQuery, onBack }) {
 
       if (!response.ok || body?.status !== "Ok") {
         setSearchError(t("rsvp.statusSearchError"));
+        setSearchReference(errorReference(response));
         setMatches([]);
       } else {
         setMatches(body?.data?.matches ?? []);
@@ -357,12 +360,16 @@ function RsvpStatusPage({ prefillQuery, onBack }) {
 
       <Snackbar
         open={Boolean(searchError)}
-        autoHideDuration={6000}
+        // with a reference to copy, it stays until closed
+        autoHideDuration={searchReference ? null : 6000}
         onClose={() => setSearchError("")}
         anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
       >
         <Alert severity="error" variant="filled" onClose={() => setSearchError("")}>
           {searchError}
+          {searchError && searchReference && (
+            <div>{t("rsvp.errorReference", { reference: searchReference })}</div>
+          )}
         </Alert>
       </Snackbar>
     </Box>

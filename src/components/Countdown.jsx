@@ -102,7 +102,7 @@ function Countdown() {
   const classes = useStyles();
   const { t } = useTranslation();
   const [remaining, setRemaining] = useState(getTimeRemaining);
-  const countdownPhoto = photos[2] ?? photos[0];
+  const countdownPhoto = photos[0];
 
   useEffect(() => {
     const interval = setInterval(() => {
