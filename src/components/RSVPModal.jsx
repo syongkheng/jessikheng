@@ -30,7 +30,11 @@ import FloralSprig from "./decor/FloralSprig.jsx";
 import LazyImage from "./LazyImage.jsx";
 import LanguageSwitcher from "./LanguageSwitcher.jsx";
 import { photos } from "../data/photos.js";
-import { RSVP_ENDPOINT, RSVP_PREFLIGHT_ENDPOINT } from "../utils/rsvpApi.js";
+import {
+  RSVP_ENDPOINT,
+  RSVP_PREFLIGHT_ENDPOINT,
+  errorReference,
+} from "../utils/rsvpApi.js";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX_ADDITIONAL_GUESTS = 8;
@@ -356,6 +360,7 @@ function RSVPModal({ open, onClose, onViewStatus }) {
   const [submittedPin, setSubmittedPin] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
+  const [submitReference, setSubmitReference] = useState("");
   const [infoMessage, setInfoMessage] = useState("");
   const [checkingRsvp, setCheckingRsvp] = useState(false);
   // Set once the email lookup finds an existing RSVP — shows an inline notice
@@ -429,6 +434,11 @@ function RSVPModal({ open, onClose, onViewStatus }) {
     });
   };
 
+  const showError = (message, reference = "") => {
+    setSubmitError(message);
+    setSubmitReference(reference);
+  };
+
   // Step-1 existence check. Throws on network/HTTP failure so the caller can
   // show a toast and keep the user on step 1.
   const runPreflight = async (email) => {
@@ -439,7 +449,9 @@ function RSVPModal({ open, onClose, onViewStatus }) {
     });
     const body = await response.json().catch(() => null);
     if (!response.ok || body?.status !== "Ok") {
-      throw new Error("preflight failed");
+      throw Object.assign(new Error("preflight failed"), {
+        reference: errorReference(response),
+      });
     }
     return body.data; // { exists, hasEmail }
   };
@@ -463,8 +475,8 @@ function RSVPModal({ open, onClose, onViewStatus }) {
       }
       setErrors({});
       setCurrentStep((prev) => Math.min(prev + 1, steps.length - 1));
-    } catch {
-      setSubmitError(t("rsvp.lookupFailed")); // toast, stay on step 1
+    } catch (error) {
+      showError(t("rsvp.lookupFailed"), error.reference); // toast, stay on step 1
     } finally {
       setCheckingRsvp(false);
     }
@@ -590,10 +602,10 @@ function RSVPModal({ open, onClose, onViewStatus }) {
         setSubmittedPin(body?.data?.pin ?? null);
         setInfoMessage(t("rsvp.emailReminderToast"));
       } else {
-        setSubmitError(t("rsvp.submitError"));
+        showError(t("rsvp.submitError"), errorReference(response));
       }
     } catch {
-      setSubmitError(t("rsvp.submitError"));
+      showError(t("rsvp.submitError"));
     } finally {
       setSubmitting(false);
     }
@@ -995,8 +1007,11 @@ function RSVPModal({ open, onClose, onViewStatus }) {
 
       <Snackbar
         open={Boolean(submitError)}
-        autoHideDuration={6000}
-        onClose={() => setSubmitError("")}
+        // with a reference to copy, it stays until closed: no timer, and a tap outside doesn't count
+        autoHideDuration={submitReference ? null : 6000}
+        onClose={(_, reason) => {
+          if (reason !== "clickaway" || !submitReference) setSubmitError("");
+        }}
         anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
       >
         <Alert
@@ -1005,6 +1020,9 @@ function RSVPModal({ open, onClose, onViewStatus }) {
           onClose={() => setSubmitError("")}
         >
           {submitError}
+          {submitError && submitReference && (
+            <div>{t("rsvp.errorReference", { reference: submitReference })}</div>
+          )}
         </Alert>
       </Snackbar>
 

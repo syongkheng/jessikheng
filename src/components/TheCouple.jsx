@@ -84,21 +84,9 @@ function TheCouple() {
     : classes.headlineLineEn;
   const groomPhoto = photos.filter((p) => p.key === "groom-kunming")[0];
   const bridePhoto = photos.filter((p) => p.key === "bride-kunming")[0];
-  const backviewPhoto = undefined // photos[3];
 
   return (
     <div>
-      {backviewPhoto && (
-        <div>
-          <LazyImage
-            src={backviewPhoto.src}
-            alt={backviewPhoto.alt}
-            wrapperClassName={classes.image}
-            placeholderHeight={420}
-            placeholderVariant="vine"
-          />
-        </div>
-      )}
       <Box component="section" className={classes.root}>
         <Box className={classes.grid}>
           <Box className={`${classes.groomCol} ${classes.imageRow}`}>

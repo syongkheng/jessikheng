@@ -114,6 +114,7 @@
     "emailReminderToast": "If you do not receive our email within 24 hours, please contact us at jessikheng@gmail.com.",
     "resubmit": "Submit another response",
     "submitError": "Something went wrong sending your RSVP. Please try again.",
+    "errorReference": "Reference: {{reference}}",
     "privacyNotice": "The information you provide is used only to contact you about wedding attendance, and will be permanently deleted after the event.",
     "existingFoundNotice": "We found an existing RSVP for this email. You can submit a new response below. Your latest response will replace your previous response.",
     "lookupFailed": "Something went wrong checking your RSVP. Please try again.",

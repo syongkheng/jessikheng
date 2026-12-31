@@ -106,6 +106,39 @@ describe('RSVPModal 24-hour email reminder toast', () => {
     })
   }
 
+  for (const [language, line] of [['en', 'Reference: req_0a1b2c3d4e5f'], ['zh', '参考编号：req_0a1b2c3d4e5f']]) {
+    it(`shows the server's reference with a 5xx (${language}), until the toast is closed`, async () => {
+      const t = await submitRsvp({
+        language,
+        submitReply: async () =>
+          new Response('{}', { status: 500, headers: { 'X-Request-Id': 'req_0a1b2c3d4e5f' } }),
+      })
+      expect(toastTexts()).toEqual([`${t('rsvp.submitError')}${line}`])
+      await wait(10_000)
+      await click(document.body) // a tap outside
+      await wait(1000)
+      expect(toasts()).toHaveLength(1)
+      await click(toasts()[0].querySelector('button'))
+      await wait(1000)
+      expect(toasts()).toEqual([])
+    })
+  }
+
+  it('still closes a toast without a reference on a tap outside', async () => {
+    await submitRsvp({ submitReply: reply(400, '{}') })
+    await click(document.body)
+    await wait(1000)
+    expect(toasts()).toEqual([])
+  })
+
+  it('shows no reference for a 4xx', async () => {
+    const t = await submitRsvp({
+      submitReply: async () =>
+        new Response('{}', { status: 400, headers: { 'X-Request-Id': 'req_0a1b2c3d4e5f' } }),
+    })
+    expect(toastTexts()).toEqual([t('rsvp.submitError')])
+  })
+
   it('AC-4: closes the reminder with its close button and keeps the success screen', async () => {
     const t = await submitRsvp()
     await click(toasts()[0].querySelector('button'))
